@@ -7,7 +7,8 @@ latent_scores_all =[]; latent_scores_names = []; RHO_all=[];
 % [folderpath, ~, ~] = fileparts(results_file);
 % finalpath = fullfile(folderpath, 'Tables');
 
-Xs = input.Xs; LS = struct(); 
+% start from the undeflated blocks (cv_mbspls_run_mean overwrites input.Xs)
+Xs = mb_spls_results_original_Xs(input); LS = struct();
 
 for lv_idx=1:height(output.final_parameters)%-1)
     for num_m=1:size(Xs,2)
@@ -62,7 +63,15 @@ for lv_idx=1:height(output.final_parameters)%-1)
     end
     [RHO, lVs, weights] = cv_mbspls_projection(OUT_matrices.train, weights, input.correlation_method, input.matrix_norm);
 
-    Xs = cv_mbspls_proj_def(Xs, weights);
+    % Deflate the same way as the analysis (input.deflation_method; results
+    % from before the option existed used projection deflation)
+    if isfield(input, 'deflation_method') && strcmp(input.deflation_method, 'loadings')
+        for num_m = 1:size(Xs,2)
+            Xs{num_m} = cv_load_def_single(Xs{num_m}, lVs(:,num_m));
+        end
+    else
+        Xs = cv_mbspls_proj_def(Xs, weights);
+    end
 
     RHO_all = [RHO_all, RHO];
     latent_scores_all = [latent_scores_all, lVs];

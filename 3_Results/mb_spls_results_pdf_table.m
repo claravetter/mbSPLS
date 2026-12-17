@@ -1,53 +1,59 @@
-function [] = cw_create_table_for_pdf(chapter, T)
+function [] = mb_spls_results_pdf_table(chapter, T, colWidths)
+% MB_SPLS_RESULTS_PDF_TABLE  Add a MATLAB table to a report chapter.
+%
+%   MB_SPLS_RESULTS_PDF_TABLE(CHAPTER, T) adds T with a bold header row.
+%   MB_SPLS_RESULTS_PDF_TABLE(CHAPTER, T, COLWIDTHS) sets the column widths
+%   (cell array of strings such as '0.6in'); by default 6.5in are shared
+%   equally between the columns. Numbers are shown with up to 4 significant
+%   digits; text and cells are shown as they are.
+
     import mlreportgen.report.*
     import mlreportgen.dom.*
 
-    add(chapter, Paragraph(' '));  % Add an empty paragraph for spacing
- % Create a report table
+    nCols = width(T);
+    if nargin < 3 || isempty(colWidths)
+        colWidths = repmat({sprintf('%.2fin', 6.5 / nCols)}, 1, nCols);
+    end
+
+    add(chapter, Paragraph(' '));  % spacing
     reportTable = Table();
-        % Optionally, set table properties
-    reportTable.Border = 'none';  % Remove outer border
-    reportTable.ColSep = 'none';  % Remove column separators
-    reportTable.RowSep = 'solid';  % Remove row separators
+    reportTable.Border = 'none';
+    reportTable.ColSep = 'none';
+    reportTable.RowSep = 'solid';
 
-    colWidths = {'0.5in', '1.5in', '1.5in', '0.5in'};  % Adjust the width for each column
-
-    % Add header row to the report table using the variable names
     headerRow = TableRow();
-    for k = 1:width(T)
-        headerEntry = TableEntry(T.Properties.VariableNames{k});
-        headerEntry.Style = {Bold(true), ...   % Make header bold
-            BackgroundColor('lightgray'), ...  % Header background color
-            HAlign('center'), ...  % Center align text
-            Width(colWidths{k}), ...  % Set column width (adjust to make the table narrower)
-            OuterMargin('2pt', '5pt', '5pt', '2pt')};  % Add some margin to the cells
+    for k = 1:nCols
+        headerEntry = TableEntry(strrep(T.Properties.VariableNames{k}, '_', ' '));
+        headerEntry.Style = {Bold(true), BackgroundColor('lightgray'), HAlign('center'), ...
+            Width(colWidths{k}), OuterMargin('2pt', '5pt', '5pt', '2pt')};
         append(headerRow, headerEntry);
     end
-    append(reportTable, headerRow);  % Add the header row to the table
+    append(reportTable, headerRow);
 
-    % Add data rows to the report table
     for i = 1:height(T)
         row = TableRow();
-        for j = 1:width(T)
-            % Convert each cell to a string for the table entry
-            cellData = T{i, j};
-            entry = TableEntry(num2str(cellData));
-            switch j
-                case 1
-                    position = 'center';
-                case {2,3,4}
-                    position = 'left';
-            end
-            entry.Style = {HAlign(position), ...  % Left align the text
-                Width(colWidths{k}), ...  % Set the same width for all cells
-                OuterMargin('2pt', '5pt', '5pt', '2pt')};  % Add margin to the cells            
+        for j = 1:nCols
+            entry = TableEntry(cell_text(T{i, j}));
+            if j == 1, position = 'center'; else, position = 'left'; end
+            entry.Style = {HAlign(position), Width(colWidths{j}), OuterMargin('2pt', '5pt', '5pt', '2pt')};
             append(row, entry);
         end
-        append(reportTable, row);  % Add the row to the table
+        append(reportTable, row);
     end
 
-
-
-    % Add the report table to the chapter
     add(chapter, reportTable);
+end
+
+function s = cell_text(v)
+if iscell(v), v = v{1}; end
+if isstring(v), v = char(v); end
+if ischar(v)
+    s = v;
+elseif islogical(v)
+    s = mat2str(v);
+elseif isnumeric(v) && isscalar(v)
+    if isnan(v), s = ''; else, s = num2str(v, 4); end
+else
+    s = num2str(v);
+end
 end

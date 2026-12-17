@@ -180,15 +180,23 @@ switch type
 
             end
 
-            % P VALUE
-            if round(output.final_parameters{lv_idx, matches(output.parameters_names, 'p')}, 3) == 0
+            % P VALUE AND ASSOCIATION (readable for non-statisticians)
+            [p_lv, ~] = mb_spls_results_lv_pvalue(output, input, lv_idx);
+            if ~isfinite(p_lv)
+                pvalue = 'P = n/a';
+            elseif p_lv < 0.001
                 pvalue = 'P < .001';
             else
-                pvalue = ['P = ', num2str(round(output.final_parameters{lv_idx, matches(output.parameters_names, 'p')}, 4))];
+                pvalue = ['P = ', num2str(round(p_lv, 4))];
             end
-
-            % RHO
-            RHO = num2str(output.final_parameters{lv_idx, matches(output.parameters_names, 'RHO')});
+            RHO_lv = output.final_parameters{lv_idx, find(matches(output.parameters_names, 'RHO'), 1)};
+            if isfield(input, 'matrix_norm'), norm_lv = input.matrix_norm; else, norm_lv = 'fro'; end
+            rho_info = mb_spls_results_rho_offdiag(RHO_lv, numel(input.Xs), norm_lv);
+            if isfinite(rho_info.rms_r)
+                assoc = sprintf('Typical r (held-out) = %.2f', rho_info.rms_r);
+            else
+                assoc = ['RHO = ', num2str(RHO_lv)];
+            end
 
             if isempty(mode)
                 mode4title = '';
@@ -210,7 +218,7 @@ switch type
 
             % TITLE
             sgtitle(['// LV', num2str(lv_idx), mode4title, ' //', newline, ...
-                pvalue, ' | Frobenius Norm = ', RHO, ...
+                pvalue, ' | ', assoc, ...
                 ' | CV: ', num2str(input.outer_folds), 'x', num2str(input.inner_folds), ...
                 ' | Perm: ', num2str(input.permutation_testing), ...
                 ' | Boot: ', num2str(input.bootstrap_testing), newline, topf4title], ...
@@ -314,7 +322,7 @@ switch type
             end
 
             % DEFINE TITLE
-            h.Title = ['// LV ', num2str(lv_idx), ' //' newline, 'Correlation of Latent Scores', mode4title];
+            h.Title = ['// LV ', num2str(lv_idx), ' //' newline, 'Pearson correlation of latent scores (all participants)', mode4title];
 
             % % Save Figure
             % if ~exist(finalpath)
