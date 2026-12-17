@@ -7,7 +7,8 @@ latent_scores_all =[]; latent_scores_names = []; RHO_all=[];
 % [folderpath, ~, ~] = fileparts(results_file);
 % finalpath = fullfile(folderpath, 'Tables');
 
-Xs = input.Xs; LS = struct(); 
+% start from the undeflated blocks (cv_mbspls_run_mean overwrites input.Xs)
+Xs = mb_spls_results_original_Xs(input); LS = struct();
 
 for lv_idx=1:height(output.final_parameters)%-1)
     for num_m=1:size(Xs,2)

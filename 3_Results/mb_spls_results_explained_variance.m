@@ -22,14 +22,20 @@ function EV = mb_spls_results_explained_variance(filepath, varargin)
 %   scores (heatmaps) or RHO.
 %
 %   INPUT
-%       FILEPATH   path to result.mat. mb_spls_results_main must have been run
-%                  first: the scores are read from Tables/Latent_Scores.xlsx
-%                  next to result.mat.
+%       FILEPATH   path to result.mat, or a struct with fields input and
+%                  output (as loaded from it). With a path and no 'scores'
+%                  option, mb_spls_results_main must have been run first:
+%                  the scores are read from Tables/Latent_Scores.xlsx next
+%                  to result.mat.
 %
 %   NAME-VALUE OPTIONS
 %       'scores_file'  path to another latent-score workbook, e.g.
 %                      Tables/Latent_Scores_CI.xlsx for bootstrap-pruned
 %                      weights (default: Tables/Latent_Scores.xlsx).
+%       'scores'       latent scores as returned by
+%                      mb_spls_results_latent_scores (struct with one table
+%                      per LV, fields LV1, LV2, ...); used instead of a file.
+%       'display'      print the tables (default: true).
 %
 %   OUTPUT (struct)
 %       ev_block       table, LV x block: incremental EV per block
@@ -53,17 +59,24 @@ function EV = mb_spls_results_explained_variance(filepath, varargin)
 %       EV.ev_block
 
 p = inputParser;
-addRequired(p, 'filepath', @(x) ischar(x) || isstring(x));
+addRequired(p, 'filepath', @(x) ischar(x) || isstring(x) || isstruct(x));
 addParameter(p, 'scores_file', '', @(x) ischar(x) || isstring(x));
+addParameter(p, 'scores', [], @(x) isempty(x) || isstruct(x));
+addParameter(p, 'display', true, @(x) islogical(x) || isnumeric(x));
 parse(p, filepath, varargin{:});
-filepath = char(filepath);
 scores_file = char(p.Results.scores_file);
-if isempty(scores_file)
-    scores_file = fullfile(fileparts(filepath), 'Tables', 'Latent_Scores.xlsx');
-end
 
-S = load(filepath, 'input', 'output');
+if isstruct(filepath)
+    S = filepath;
+else
+    filepath = char(filepath);
+    S = load(filepath, 'input', 'output');
+    if isempty(scores_file)
+        scores_file = fullfile(fileparts(filepath), 'Tables', 'Latent_Scores.xlsx');
+    end
+end
 in = S.input; out = S.output;
+in.Xs = mb_spls_results_original_Xs(in);
 nB  = numel(in.Xs);
 n   = size(in.Xs{1}, 1);
 nLV = height(out.final_parameters);
@@ -74,7 +87,14 @@ Z = preprocess_lv1(in, nB, n);
 ss_tot = cellfun(@(X) sum(X(:).^2), Z);
 
 % 2) Latent scores per block: n x nLV
-T = read_scores(scores_file, nLV, nB, n, cellstr(in.Xs_names));
+if ~isempty(p.Results.scores)
+    T = scores_from_struct(p.Results.scores, nLV, nB, n);
+elseif ~isempty(scores_file)
+    T = read_scores(scores_file, nLV, nB, n, cellstr(in.Xs_names));
+else
+    error('mb_spls_results_explained_variance:noScores', ...
+        'Pass the latent scores (''scores'') or a score file (''scores_file'').');
+end
 
 % 3) Incremental EV with scores orthogonalised within each block
 ev = zeros(nLV, nB);
@@ -100,10 +120,32 @@ EV.ev_comp       = (ev * ss_tot(:)) / sum(ss_tot);
 EV.ev_comp_cum   = cumsum(EV.ev_comp);
 EV.ev_block_mean = mean(ev, 2);
 
-disp('Explained variance per block (incremental):'); disp(EV.ev_block)
-disp('Explained variance per block (cumulative):');  disp(EV.ev_block_cum)
-disp(table(EV.ev_comp, EV.ev_comp_cum, EV.ev_block_mean, 'RowNames', lv_names, ...
-    'VariableNames', {'ev_comp', 'ev_comp_cum', 'ev_block_mean'}))
+if p.Results.display
+    disp('Explained variance per block (incremental):'); disp(EV.ev_block)
+    disp('Explained variance per block (cumulative):');  disp(EV.ev_block_cum)
+    disp(table(EV.ev_comp, EV.ev_comp_cum, EV.ev_block_mean, 'RowNames', lv_names, ...
+        'VariableNames', {'ev_comp', 'ev_comp_cum', 'ev_block_mean'}))
+end
+end
+
+% -------------------------------------------------------------------------
+function T = scores_from_struct(LS, nLV, nB, n)
+T = repmat({zeros(n, nLV)}, 1, nB);
+for k = 1:nLV
+    field = sprintf('LV%d', k);
+    if ~isfield(LS, field)
+        error('mb_spls_results_explained_variance:missingLV', 'Latent scores for %s are missing.', field);
+    end
+    tab = LS.(field);
+    if istable(tab), M = tab{:, end-nB+1:end}; else, M = tab(:, end-nB+1:end); end
+    if size(M, 1) ~= n
+        error('mb_spls_results_explained_variance:rows', ...
+            'Scores of %s have %d rows, the data have %d subjects.', field, size(M, 1), n);
+    end
+    for b = 1:nB
+        T{b}(:, k) = M(:, b);
+    end
+end
 end
 
 % -------------------------------------------------------------------------
