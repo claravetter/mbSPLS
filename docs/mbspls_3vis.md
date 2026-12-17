@@ -4,14 +4,13 @@
 After the analysis has finished, run the results script on the result file. It creates tables, figures and a PDF report next to the result file.
 
 ```matlab
-addpath(genpath('/path/to/multiblock_spls'))   % toolbox
-addpath(genpath('/path/to/mbSPLS/3_Results'))  % results scripts
+addpath(genpath('/path/to/multiblock_spls'))   % toolbox and results scripts (scripts/Results)
 
 % result.mat from a 2024 build (cv_mbspls_main)
 mb_spls_results_main('/path/to/result.mat')
 
 % builds that use cv_mbspls_run_mean: the last preliminary_result_mean_LV<k>.mat
-mb_spls_results_mean_main('/path/to/preliminary_result_mean_LV<k>.mat')
+mb_spls_results_main('/path/to/preliminary_result_mean_LV<k>.mat')
 
 % show only the 20 features with the largest weights in the bar plots
 mb_spls_results_main('/path/to/result.mat', 'maxFeatures', 20)
@@ -35,7 +34,7 @@ mb_spls_results_main('/path/to/result.mat', 'maxFeatures', 20)
 | `Figures/Barplots` | Feature weights per LV and block. The title shows the p value and the typical correlation in held-out participants. |
 | `Figures/Heatmaps` | Pearson correlation of the block scores per LV, in all participants. |
 
-Files with the suffix `_BS` or `_CI` repeat the results after bootstrap pruning of the weights.
+Files with the suffix `_BS` or `_CI` repeat the results after bootstrap pruning of the weights; they are only created when the result file contains bootstrap results (2024 builds).
 
 ## Reading the results
 

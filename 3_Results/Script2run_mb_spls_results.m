@@ -1,22 +1,23 @@
 %% SCRIPT TO RETRIEVE (MB-)SPLS RESULTS
-% 10.09.2024
+% Creates tables (Tables/), figures (Figures/) and a PDF report (Reports/)
+% next to the result file. See mbSPLS/docs/mbspls_3vis.md for the outputs.
 clear
 
-% ADD PATHS 
+% ADD PATHS
+% The results scripts live in multiblock_spls/scripts/Results; the toolbox
+% (preprocessing, deflation) in multiblock_spls/scripts/MBSPLS_Toolbox and
+% multiblock_spls/Vis_results. Adding multiblock_spls is enough.
 addpath(genpath('/volume/projects/CV_gs_PLS/ScrFun/multiblock_spls/'))
 addpath(genpath('/opt/NM/NeuroMiner_1.3_Debugging'))
-addpath(genpath('/opt/PrecisionCodeRep/SPLS_Toolbox/mbSPLS'))
-% cd /opt/PrecisionCodeRep/SPLS_Toolbox/mbSPLS
 
 % DEFINE PATH TO RESULT FILE
-filepath = '/opt/PrecisionCodeRep/SPLS_Toolbox/mbSPLS/3_Results/Testing/result.mat';
+% - 2024 builds (cv_mbspls_main): result.mat
+% - builds using cv_mbspls_run_mean: the last preliminary_result_mean_LV<k>.mat
+filepath = '/path/to/result.mat';
 
 % RUN SCRIPT TO RETRIEVE RESULTS & CREATE REPORT
 % (A) DISPLAY ALL FEATURES
 mb_spls_results_main(filepath)
 
-% (B) DISPLAY ONLY TOP X FEATURES
-% maxFeatures = 20; 
-% cw_spls_results(filepath, 'maxFeatures', 20, 'report_Flag', false, 'figureFormat', 'eps')
-mb_spls_results_main(filepath, 'maxFeatures', 20, 'report_Flag', false)
-
+% (B) DISPLAY ONLY TOP X FEATURES, NO PDF
+mb_spls_results_main(filepath, 'maxFeatures', 20, 'report_flag', false)

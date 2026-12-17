@@ -2,7 +2,9 @@ function mb_spls_results_main(filepath, varargin)
 % MB_SPLS_RESULTS_MAIN Generate analysis reports, tables, and figures for mbSPLS results.
 %
 %   MB_SPLS_RESULTS_MAIN(FILEPATH) processes the mbSPLS results stored in the
-%   specified FILEPATH. It generates summary tables, figures (bar plots and
+%   specified FILEPATH: result.mat of the 2024 driver (cv_mbspls_main) or the
+%   last preliminary_result_mean_LV<k>.mat of cv_mbspls_run_mean. Bootstrap-
+%   pruned results (BS, CI) are added when the file has bootstrap results. It generates summary tables, figures (bar plots and
 %   heatmaps), and a report in PDF format. 
 %
 %   MB_SPLS_RESULTS_MAIN(FILEPATH, 'PARAMETER', VALUE, ...) allows customization
@@ -241,10 +243,17 @@ clear LS
 
 % FIGURES: BARPLOTS [LATENT VARIABLES]
 mb_spls_results_figures(data, [], 'barplot', Path2Figures, maxFeatures,flip_flag)
+% Bootstrap-pruned results need output.bootstrap_results (2024 driver);
+% cv_mbspls_run_mean does not compute bootstrap ratios.
+has_boot = isfield(data.output, 'bootstrap_results') && isfield(data.output.bootstrap_results, 'LV_1') ...
+    && isfield(data.output.bootstrap_results.LV_1, 'log_ci_weights');
 clear input output setup clear data
 
 %% WITH BOOTSTRAPPING
 boot_options = {'BS', 'CI'};
+if ~has_boot
+    boot_options = {};
+end
 for ii=1:numel(boot_options)
     % GET RESULTS AFTER BOOTSTRAPPING
     % [boot_results_file, input, output] = cv_cw_mbspls_bootstrap_pruning(filepath, boot_options{ii});
