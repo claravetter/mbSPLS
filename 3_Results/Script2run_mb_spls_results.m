@@ -6,10 +6,9 @@ clear
 % ADD PATHS
 % The results scripts live in multiblock_spls/scripts/Results, the toolbox in
 % multiblock_spls/scripts/MBSPLS_Toolbox, and a few helpers in
-% multiblock_spls/Vis_results. Add scripts LAST so it takes precedence:
-% Vis_results and attic/ hold older copies of some toolbox functions (e.g.
-% dp_standardize without the zero-variance fix), and addpath(genpath(...)) on
-% the whole repository would put them first. Do not add attic/.
+% multiblock_spls/Vis_results. Do not add the whole repository with
+% genpath: attic/ holds older copies of some toolbox functions (e.g. proj_def
+% before the 2026 fixes) and would come before scripts/ on the path.
 mbspls_root = '/volume/projects/CV_gs_PLS/ScrFun/multiblock_spls';
 addpath(genpath('/opt/NM/NeuroMiner_1.3_Debugging'))
 addpath(fullfile(mbspls_root, 'Vis_results'))

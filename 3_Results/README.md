@@ -12,10 +12,10 @@ The compilation script (`cv_mbspls_compilation_script.m`) does this as well when
 binaries into `2_Analysis/`.
 
 The results scripts need the toolbox (`multiblock_spls/scripts/MBSPLS_Toolbox` and
-`multiblock_spls/Vis_results`) on the MATLAB path in any case; add `Vis_results` first and
-`genpath(multiblock_spls/scripts)` last (see `Script2run_mb_spls_results.m`), not the whole
-repository, whose `Vis_results/` and `attic/` hold older copies of some toolbox functions. If this
-folder is on the path as well, its identical copies do no harm.
+`multiblock_spls/Vis_results`) on the MATLAB path in any case. Add `Vis_results` and
+`genpath(multiblock_spls/scripts)` (see `Script2run_mb_spls_results.m`), not the whole repository,
+whose `attic/` holds older copies of some toolbox functions. If this folder is on the path as well,
+its identical copies do no harm.
 
 `Archive/` and the `cw_*` / `Script2run_cw_spls_results.m` files belong to the older two-block
 results pipeline and are not maintained.
