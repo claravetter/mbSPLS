@@ -2,7 +2,9 @@ function mb_spls_results_main(filepath, varargin)
 % MB_SPLS_RESULTS_MAIN Generate analysis reports, tables, and figures for mbSPLS results.
 %
 %   MB_SPLS_RESULTS_MAIN(FILEPATH) processes the mbSPLS results stored in the
-%   specified FILEPATH. It generates summary tables, figures (bar plots and
+%   specified FILEPATH: result.mat of the 2024 driver (cv_mbspls_main) or the
+%   last preliminary_result_mean_LV<k>.mat of cv_mbspls_run_mean. Bootstrap-
+%   pruned results (BS, CI) are added when the file has bootstrap results. It generates summary tables, figures (bar plots and
 %   heatmaps), and a report in PDF format. 
 %
 %   MB_SPLS_RESULTS_MAIN(FILEPATH, 'PARAMETER', VALUE, ...) allows customization
@@ -15,6 +17,10 @@ function mb_spls_results_main(filepath, varargin)
 %       'maxFeatures' (numeric)    : Maximum number of features to include in bar plots (default: []).
 %       'report_flag' (logical)    : Generate a PDF report (default: true).
 %       'flip_flag' (logical)      : Flip feature weights for interpretation (default: false).
+%       'rho_includes_diagonal'    : 'auto' (default), true or false. Whether the stored RHO
+%                                    includes the correlation-matrix diagonal (builds before
+%                                    2026-09); see mb_spls_results_rho_offdiag.
+%       'view_report' (logical)    : Open the PDF when it is done (default: true).
 %
 %   OUTPUT:
 %       The function generates the following:
@@ -44,12 +50,16 @@ addRequired(p, 'filepath', @ischar)
 addParameter(p, 'maxFeatures', [], @isnumeric);
 addParameter(p, 'report_flag', true, @islogical);
 addParameter(p, 'flip_flag', false, @islogical);
+addParameter(p, 'rho_includes_diagonal', 'auto'); % see mb_spls_results_rho_offdiag
+addParameter(p, 'view_report', true, @islogical); % open the PDF when done
 % addParameter(p, 'figureFormat', 'png', @ischar);
 
 parse(p, filepath, varargin{:});
 maxFeatures = p.Results.maxFeatures;
 report_flag = p.Results.report_flag;
 flip_flag = p.Results.flip_flag;
+rho_includes_diagonal = p.Results.rho_includes_diagonal;
+view_report = p.Results.view_report;
 
 % figureFormat = p.Results.figureFormat; 
 
@@ -108,7 +118,9 @@ end
 
 %% BEFORE BOOTSTRAPPING
 % CORRECTION
-switch data.input.type_correction
+type_correction = data.input.type_correction;
+if iscell(type_correction), type_correction = type_correction{1}; end % setup default is one entry per block
+switch type_correction
     case {'correct', 'corrected'}
         correct_log = true;
     case {'uncorrected','uncorrect'}
@@ -212,26 +224,21 @@ if report_flag
     mb_spls_results_pdf_add_fields(ch2, data.input, 'Machine Learning Framework', vars); clear vars
     add(rpt, ch2);
 
-    % // REPORT: CHAPTER 3 (RESULTS)
-    ch3 = Chapter('Title', 'Results');
-    add(ch3, Paragraph(' '))
-
-    T = table([], [], [], [], 'VariableNames', {'LV', 'P value', 'Frobenius Norm', 'R2'});
-
-    for lv_idx = 1:height(data.output.final_parameters)
-        T.LV(lv_idx) = lv_idx;
-        T.("P value")(lv_idx) = data.output.final_parameters{lv_idx, matches(data.output.parameters_names, 'p')};
-        T.("Frobenius Norm")(lv_idx) = data.output.final_parameters{lv_idx, matches(data.output.parameters_names, 'RHO')};
-        T.R2(lv_idx) = 1;
-    end
-
-    mb_spls_results_pdf_table(ch3, T)
-    add(rpt, ch3)
+    % // REPORT: CHAPTERS 3-4 (HOW TO READ, RESULTS) are added after the
+    % latent scores have been computed (mb_spls_results_pdf_summary).
 end
 
 % LATENT SCORES
 [LS] = mb_spls_results_latent_scores(data.input, data.output, correct_log, [], Path2Tables, flip_flag);
 % [AUTOMATICALLY SAVES TABLE]
+
+% SUMMARY FOR READERS: Tables/Summary.xlsx and the report chapters
+% \"How to read this report\" and \"Results\"
+S = mb_spls_results_summary(data.input, data.output, LS, Path2Tables, ...
+    'rho_includes_diagonal', rho_includes_diagonal);
+if report_flag
+    mb_spls_results_pdf_summary(rpt, S, data.input);
+end
 
 % FIGURES: HEATMAP [LATENT SCORES]
 mb_spls_results_figures(LS, [], 'heatmap', Path2Figures, flip_flag)
@@ -239,10 +246,17 @@ clear LS
 
 % FIGURES: BARPLOTS [LATENT VARIABLES]
 mb_spls_results_figures(data, [], 'barplot', Path2Figures, maxFeatures,flip_flag)
+% Bootstrap-pruned results need output.bootstrap_results (2024 driver);
+% cv_mbspls_run_mean does not compute bootstrap ratios.
+has_boot = isfield(data.output, 'bootstrap_results') && isfield(data.output.bootstrap_results, 'LV_1') ...
+    && isfield(data.output.bootstrap_results.LV_1, 'log_ci_weights');
 clear input output setup clear data
 
 %% WITH BOOTSTRAPPING
 boot_options = {'BS', 'CI'};
+if ~has_boot
+    boot_options = {};
+end
 for ii=1:numel(boot_options)
     % GET RESULTS AFTER BOOTSTRAPPING
     % [boot_results_file, input, output] = cv_cw_mbspls_bootstrap_pruning(filepath, boot_options{ii});
@@ -389,6 +403,8 @@ if report_flag
 
         % FINISH UP REPORT
         close(rpt);
-        rptview(rpt);
+        if view_report
+            rptview(rpt);
+        end
     end
 end
