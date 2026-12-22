@@ -1,4 +1,4 @@
-function [input, output] = cv_cw_mbspls_bootstrap_pruning(results_file, log_application)
+function [input, output] = mb_spls_results_bootstrap_pruning(results_file, log_application)
 
 load(results_file);
 output.old_final_parameters = output.final_parameters;

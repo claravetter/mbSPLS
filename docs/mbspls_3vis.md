@@ -4,7 +4,9 @@
 After the analysis has finished, run the results script on the result file. It creates tables, figures and a PDF report next to the result file.
 
 ```matlab
-addpath(genpath('/path/to/multiblock_spls'))   % toolbox and results scripts (scripts/Results)
+mbspls_root = '/path/to/multiblock_spls';
+addpath(fullfile(mbspls_root, 'Vis_results'))       % helpers
+addpath(genpath(fullfile(mbspls_root, 'scripts')))  % toolbox and results scripts; added last so they take precedence
 
 % result.mat from a 2024 build (cv_mbspls_main)
 mb_spls_results_main('/path/to/result.mat')
@@ -22,6 +24,10 @@ mb_spls_results_main('/path/to/result.mat', 'maxFeatures', 20)
 | `report_flag`           | Create the PDF report (default: `true`). |
 | `flip_flag`             | Flip the signs of all weights and scores (default: `false`). The overall sign of an LV is arbitrary. |
 | `rho_includes_diagonal` | `'auto'` (default), `true` or `false`. Toolbox builds before September 2026 stored RHO including the diagonal of the correlation matrix; `'auto'` detects this from the value. Only needs setting for 4 or more blocks when the report says the value is ambiguous. |
+
+Add the folders in this order rather than `addpath(genpath(mbspls_root))`: `Vis_results/` and `attic/` hold older copies of some toolbox functions, and adding the whole repository would put them first on the path.
+
+To check an installation, run `tests/run_smoke_tests` from the `multiblock_spls` repository (about a minute; prints PASS/FAIL per check).
 
 ## Outputs
 

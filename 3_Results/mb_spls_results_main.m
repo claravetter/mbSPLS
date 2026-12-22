@@ -20,6 +20,7 @@ function mb_spls_results_main(filepath, varargin)
 %       'rho_includes_diagonal'    : 'auto' (default), true or false. Whether the stored RHO
 %                                    includes the correlation-matrix diagonal (builds before
 %                                    2026-09); see mb_spls_results_rho_offdiag.
+%       'view_report' (logical)    : Open the PDF when it is done (default: true).
 %
 %   OUTPUT:
 %       The function generates the following:
@@ -50,6 +51,7 @@ addParameter(p, 'maxFeatures', [], @isnumeric);
 addParameter(p, 'report_flag', true, @islogical);
 addParameter(p, 'flip_flag', false, @islogical);
 addParameter(p, 'rho_includes_diagonal', 'auto'); % see mb_spls_results_rho_offdiag
+addParameter(p, 'view_report', true, @islogical); % open the PDF when done
 % addParameter(p, 'figureFormat', 'png', @ischar);
 
 parse(p, filepath, varargin{:});
@@ -57,6 +59,7 @@ maxFeatures = p.Results.maxFeatures;
 report_flag = p.Results.report_flag;
 flip_flag = p.Results.flip_flag;
 rho_includes_diagonal = p.Results.rho_includes_diagonal;
+view_report = p.Results.view_report;
 
 % figureFormat = p.Results.figureFormat; 
 
@@ -400,6 +403,8 @@ if report_flag
 
         % FINISH UP REPORT
         close(rpt);
-        rptview(rpt);
+        if view_report
+            rptview(rpt);
+        end
     end
 end

@@ -1,4 +1,4 @@
-function cw_addFieldsToReport(chapter, structData, sectionTitle, fields)
+function mb_spls_results_pdf_add_fields(chapter, structData, sectionTitle, fields)
     import mlreportgen.report.*
     import mlreportgen.dom.*
     
